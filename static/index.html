@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Brain MRI classifier</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font-family: system-ui, sans-serif; max-width: 34rem; margin: 2rem auto; padding: 0 1rem; }
+  img { max-width: 100%; margin-top: 1rem; }
+  label { display: block; margin: .6rem 0; }
+  progress { width: 100%; }
+  .note { border-left: 4px solid orange; padding-left: .8rem; }
+</style>
+</head>
+<body>
+<h1>Brain MRI classifier</h1>
+<p class="note">Research demo, not for diagnosis. Any image, even a non-MRI one, is forced into one of four classes.</p>
+<input type="file" id="file" accept="image/*">
+<p id="status" aria-live="polite"></p>
+<div id="scores"></div>
+<img id="heatmap" alt="Grad-CAM heatmap" hidden>
+<script>
+const $ = id => document.getElementById(id);
+$("file").onchange = async () => {
+  const file = $("file").files[0];
+  if (!file) return;
+  $("scores").replaceChildren();
+  $("heatmap").hidden = true;
+  $("status").textContent = "Analysing…";
+  const body = new FormData();
+  body.append("file", file);
+  try {
+    const res = await fetch("/explain", { method: "POST", body });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || "Request failed");
+    $("status").textContent = "Prediction: " + data.prediction;
+    for (const [name, p] of Object.entries(data.scores)) {
+      const label = document.createElement("label");
+      const bar = document.createElement("progress");
+      bar.value = p;
+      label.append(`${name}: ${(p * 100).toFixed(1)}%`, bar);
+      $("scores").append(label);
+    }
+    $("heatmap").src = data.heatmap;
+    $("heatmap").hidden = false;
+  } catch (err) {
+    $("status").textContent = err.message;
+  }
+};
+</script>
+</body>
+</html>

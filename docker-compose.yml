@@ -1,0 +1,39 @@
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: mri
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-mri_local}
+      POSTGRES_DB: mri
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mri"]
+      interval: 3s
+      retries: 20
+  api:
+    build: {context: ., dockerfile: backend/Dockerfile}
+    environment:
+      DATABASE_URL: postgresql://mri:${DB_PASSWORD:-mri_local}@db:5432/mri
+    volumes: ["./outputs:/app/outputs:ro"]
+    depends_on:
+      db: {condition: service_healthy}
+  train:  # one-off job: docker compose run --rm --build train
+    profiles: [train]
+    build: {context: ., dockerfile: backend/Dockerfile}
+    volumes:
+      - ./data:/app/data:ro
+      - ./outputs:/app/outputs
+      - torchcache:/root/.cache/torch
+    shm_size: 1gb
+    command: >
+      sh -c "touch outputs/.training &&
+      python phase1_audit.py && python phase2_split.py &&
+      python phase4_train.py && python phase5_evaluate.py &&
+      rm outputs/.training"
+  web:
+    build: ./frontend
+    ports: ["127.0.0.1:3000:80"]
+    depends_on: [api]
+volumes:
+  pgdata:
+  torchcache:

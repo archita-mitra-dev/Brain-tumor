@@ -1,0 +1,32 @@
+# Local dataset (downloaded/provided separately; not source code)
+data/**/*.jpg
+data/**/*.jpeg
+data/**/*.png
+
+# Generated training, audit, and evaluation artifacts
+outputs/*
+!outputs/.gitkeep
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.venv/
+venv/
+env/
+.env
+.env.*
+
+# Frontend dependencies and build output
+frontend/node_modules/
+frontend/dist/
+
+# OS/editor files
+.DS_Store
+Thumbs.db
+.vscode/
